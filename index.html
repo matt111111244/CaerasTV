@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CaerasTV — Mini Influencer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Merriweather:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#07070b;--card:#0f1720;--accent:#ffb86b;--accent-2:#ff8a4c;--muted:#9aa3b2}
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Poppins,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#02020a,#081018);color:#e6eef8;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+    /* star background */
+    .star-background{position:fixed;inset:0;z-index:0;pointer-events:none}
+    #star-canvas{width:100%;height:100%;display:block}
+
+    /* Page container with entry animation */
+    .container{position:relative;max-width:1000px;margin:36px auto;padding:28px;border-radius:12px;z-index:2;opacity:0;transform:translateY(8px);transition:opacity .9s cubic-bezier(.2,.9,.2,1),transform .9s cubic-bezier(.2,.9,.2,1)}
+    .container.entered{opacity:1;transform:none}
+
+    header{display:flex;align-items:center;gap:18px;padding:18px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:12px;box-shadow:0 12px 40px rgba(2,6,23,.7);border:1px solid rgba(255,255,255,.03)}
+
+    /* Animation control UI */
+    .anim-control{position:fixed;right:16px;top:16px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:8px 10px;border-radius:10px;color:#fff;border:1px solid rgba(255,255,255,.04);z-index:6;display:flex;align-items:center;gap:8px;font-size:13px}
+    .anim-control select{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.04);padding:6px;border-radius:6px}
+    .anim-control button{background:transparent;border:1px solid rgba(255,255,255,.06);color:#fff;padding:6px 8px;border-radius:8px;cursor:pointer}
+    .anim-control button[aria-pressed="true"]{background:rgba(255,255,255,.04)}
+
+    /* mascot blink */
+    .mascot.blink .eye{transform-origin:center;transform:scaleY(0.14) translateY(6px)}
+    .mascot.blink .pupil{transform-origin:center;transform:scaleY(0.14) translateY(6px)}
+
+    /* reduce clutter */
+    @media (max-width:640px){.anim-control{right:8px;top:8px;font-size:12px;padding:6px;gap:6px}}
+    
+    .logo{width:96px;height:96px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.04);box-shadow:0 8px 30px rgba(0,0,0,.6);flex:0 0 96px;background:linear-gradient(120deg,#0b0b10,#121218);transition:transform .28s ease}
+    .logo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s,filter .35s;filter:drop-shadow(0 6px 18px rgba(255,184,107,.06))}
+    .logo:hover{transform:translateY(-3px)}
+    .logo:hover img{transform:scale(1.06);filter:drop-shadow(0 10px 30px rgba(255,184,107,.14))}
+
+    /* Mascot (muñeco) */
+    .mascot{width:96px;height:96px;flex:0 0 96px;display:flex;align-items:center;justify-content:center;position:relative;margin-left:-6px}
+    .mascot-svg{width:84px;height:84px;display:block}
+    .mascot .eye{transform-origin:center;transition:transform .18s ease}
+    .mascot.look-up .eye{transform:translateY(-6px) scale(1.05)}
+    .mascot.look-surprise{transform:scale(1.02)}
+    .mascot-bubble{position:absolute;left:110%;top:6px;background:rgba(8,12,20,0.8);color:#fff;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.04);font-size:13px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.6);opacity:0;transform:translateY(6px);transition:opacity .22s ease,transform .22s ease}
+    .mascot.show-bubble .mascot-bubble{opacity:1;transform:translateY(0)}
+
+    .hero{flex:1}
+    .name{font-family:Merriweather,serif;font-size:32px;color:var(--accent);margin-bottom:6px}
+    .role{font-weight:600;color:var(--muted);font-size:13px}
+
+    /* Big personal message */
+    .motto{margin-top:10px;background:linear-gradient(90deg,rgba(255,138,76,0.08),rgba(255,184,107,0.06));padding:10px 14px;border-radius:10px;color:#fff;font-weight:700;display:inline-block;letter-spacing:.6px;text-transform:uppercase;font-size:13px;border:1px solid rgba(255,255,255,.03)}
+
+    .lead{margin:14px 0 8px;color:#cfd8e3;max-width:72%}
+    .buttons{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+
+    /* buttons and ripple */
+    .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;text-decoration:none;color:#0b0b10;font-weight:800;background:linear-gradient(90deg,var(--accent),var(--accent-2));box-shadow:0 10px 30px rgba(255,168,100,.06);transition:transform .18s ease}
+    .btn:active{transform:translateY(1px)}
+    .btn-tiktok{background:#111;color:#fff}
+    .btn-fb{background:#1877f2;color:#fff}
+    .btn-website{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#0b0b10}
+    .ripple{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,0.18);pointer-events:none}
+
+    .grid{display:grid;grid-template-columns:1fr 340px;gap:22px;margin-top:28px}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}.lead{max-width:100%}}
+    @media(max-width:640px){header{flex-direction:column;align-items:flex-start}.logo{width:84px;height:84px}.buttons{width:100%}}
+
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.03)}
+    .why h3{margin:0 0 8px;font-size:18px;color:var(--accent)}
+    .why p{margin:0 0 12px;color:#cfd8e3;line-height:1.6}
+    .bullets{display:grid;gap:10px;margin-top:10px}
+    .bullet{display:flex;gap:10px;align-items:flex-start}
+    .bullet strong{color:var(--accent)}
+
+    .side .mini{font-size:13px;color:#9aa3b2;margin-bottom:8px}
+    .stats{display:flex;gap:12px;flex-wrap:wrap}
+    .stat{background:linear-gradient(180deg,#0f1720,#0b1218);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.02);min-width:96px;text-align:center}
+    .stat .n{font-weight:800;color:var(--accent);font-size:20px}
+    .stat .label{font-size:12px;color:#9aa3b2;margin-top:6px}
+
+    footer{margin-top:34px;text-align:center;color:#9aa3b2;font-size:13px}
+
+    /* reveal animation */
+    .animate-on-scroll{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+    .animate-on-scroll.visible{opacity:1;transform:translateY(0)}
+
+    /* sparks for clicks */
+    .spark{position:absolute;border-radius:50%;pointer-events:none;mix-blend-mode:screen}
+
+    /* accessible focus */
+    a:focus{outline:3px solid rgba(255,184,107,.18);outline-offset:3px;border-radius:8px}
+    a{color:var(--accent-2);text-decoration:none}
+    a:hover{text-decoration:underline}
+
+    @media (prefers-reduced-motion: reduce){
+      .animate-on-scroll{transition:none;opacity:1;transform:none}
+    }
+  </style>
+</head>
+<body class="dark">
+  <div class="star-background" aria-hidden="true"><canvas id="star-canvas"></canvas></div>
+  <div class="container">
+    <header>
+      <div class="logo" title="Logo CaerasTV">
+        <img src="https://raw.githubusercontent.com/matt111111244/cajaseca/refs/heads/main/4cda1467-5151-4c37-86b5-cb7206edb367.jpeg" alt="CaerasTV logo">
+      </div>
+
+      <div class="mascot" id="mascot" aria-hidden="true" title="Muñeco de CaerasTV">
+        <!-- Simple vector muñeco: ojos que podemos mover -->
+        <svg viewBox="0 0 120 120" class="mascot-svg" role="img" aria-label="Muñeco de CaerasTV">
+          <defs>
+            <linearGradient id="g0" x1="0" x2="1"><stop offset="0" stop-color="#ffd7a8"/><stop offset="1" stop-color="#ff8a4c"/></linearGradient>
+          </defs>
+          <g transform="translate(10,8)">
+            <circle cx="50" cy="44" r="34" fill="#0f1720" stroke="#222" stroke-width="1.5" />
+            <g class="eyes" transform="translate(22,34)">
+              <circle class="eye" cx="12" cy="6" r="6" fill="#fff"/>
+              <circle class="eye" cx="36" cy="6" r="6" fill="#fff"/>
+              <circle class="pupil" cx="12" cy="6" r="3" fill="#0b0b10"/>
+              <circle class="pupil" cx="36" cy="6" r="3" fill="#0b0b10"/>
+            </g>
+            <rect x="36" y="68" width="20" height="6" rx="3" fill="#ff9f5a" />
+          </g>
+        </svg>
+        <div class="mascot-bubble">QUIERO SALIR A DELANTE POR MI PUEBLO CAJA SECA. QUIERO SACAR A MI FAMILIA ADELANTE</div>
+      </div>
+
+      <div class="hero">
+        <div class="name">CaerasTV</div>
+        <div class="role">Comediante • Creador de contenido • Mini influencer</div>
+        <div class="motto">QUIERO SALIR A DELANTE POR MI PUEBLO CAJA SECA — QUIERO SACAR A MI FAMILIA ADELANTE</div>
+        <div class="lead">Hago sketches, reacciones y contenido corto que te hace reír en menos de 30s. Contenido auténtico y con olor a barrio.</div>
+
+        <div class="buttons">
+          <a class="btn btn-tiktok" href="https://www.tiktok.com/@caerastv?_r=1&_t=ZS-93SONUvsOFm" target="_blank" rel="noopener" aria-label="Ver TikTok de CaerasTV">TikTok ▶️</a>
+          <a class="btn btn-fb" href="https://www.facebook.com/share/17vJoZdw61/" target="_blank" rel="noopener" aria-label="Ver Facebook de CaerasTV">Facebook 👍</a>
+          <a class="btn btn-website" href="#contact" aria-label="Contactar a CaerasTV">Contactar ✉️</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Control de animación: activar/desactivar y elegir intensidad -->
+    <div class="anim-control" role="region" aria-label="Controles de animación">
+      <button id="anim-toggle" aria-pressed="true" title="Activar / desactivar animación">Animación: ON</button>
+      <label for="anim-intensity" style="font-size:12px;color:#cbd6e8">Intensidad:</label>
+      <select id="anim-intensity" aria-label="Intensidad de copos">
+        <option value="low">Baja</option>
+        <option value="medium" selected>Media</option>
+        <option value="high">Alta</option>
+      </select>
+    </div>
+
+    <div class="grid">
+      <main>
+        <section class="card why animate-on-scroll">
+          <h3>¿Por qué deberías seguirme?</h3>
+          <p>Soy comediante y subo contenido con voz propia: sketches cortos, reacciones a la vida callejera y colaboraciones con gente real. Si te gusta reír y sentir que estás viendo algo hecho por alguien de verdad, este es tu lugar.</p>
+
+          <div class="bullets">
+            <div class="bullet"><div>🔥</div><div><strong>Contenido diario</strong>: publicaciones rápidas que no consumen tu día.</div></div>
+            <div class="bullet"><div>🎭</div><div><strong>Sketches originales</strong>: personajes y situaciones que solo yo hago.</div></div>
+            <div class="bullet"><div>🤝</div><div><strong>Interactúo con la comunidad</strong>: respondo y hago contenido con seguidores.</div></div>
+            <div class="bullet"><div>🎁</div><div><strong>Sorpresas y sorteos</strong> ocasionales para la audiencia fiel.</div></div>
+          </div>
+        </section>
+
+        <section class="card animate-on-scroll" style="margin-top:18px">
+          <h3>Sobre mí</h3>
+          <p>Soy comediante, improviso con el día a día y fabrico momentos que se vuelven virales por su honestidad. Me enfoco en hacer contenido que conecte, haga reír y deje algo memorable.</p>
+          <p style="margin-top:10px;font-size:14px;color:#5b4a42"><strong>Tip:</strong> Si te ríes al menos una vez, ya gané el día.</p>
+        </section>
+
+      </main>
+
+      <aside class="side">
+        <div class="card">
+          <div class="mini">Enlaces rápidos</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <a href="https://www.tiktok.com/@caerastv?_r=1&_t=ZS-93SONUvsOFm" target="_blank" rel="noopener">TikTok — @caerastv</a>
+            <a href="https://www.facebook.com/share/17vJoZdw61/" target="_blank" rel="noopener">Facebook — CaerasTV</a>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="mini">Estadísticas rápidas</div>
+          <div class="stats">
+            <div class="stat"><div class="n">12K</div><div class="label">Seguidores</div></div>
+            <div class="stat"><div class="n">4K</div><div class="label">Interacciones</div></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="mini">Contacto</div>
+          <div style="font-size:14px;color:#5b4a42">Para colaboraciones: <a href="#contact">escríbeme</a></div>
+        </div>
+      </aside>
+    </div>
+
+    <footer id="contact">¿Quieres que haga algo específico? Escríbeme a través de mis redes.</footer>
+  </div>
+
+  <script>
+    // Reveal on scroll + enhanced snow (flakes) + controls + page entrance
+    document.addEventListener('DOMContentLoaded', ()=>{
+      // Page entrance: container fade-in and staggered reveals
+      const container = document.querySelector('.container');
+      setTimeout(()=> container.classList.add('entered'), 120);
+      const introItems = Array.from(document.querySelectorAll('.animate-on-scroll'));
+      introItems.forEach((it,i)=> setTimeout(()=> it.classList.add('visible'), 280 + i*120));
+
+      // Reveal on scroll for elements that come later
+      const items = document.querySelectorAll('.animate-on-scroll');
+      const obs = new IntersectionObserver((entries)=>{
+        entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('visible'); obs.unobserve(e.target); } });
+      },{threshold:0.12});
+      items.forEach(it=>obs.observe(it));
+
+      // Button ripple (unchanged)
+      document.body.addEventListener('click', (ev)=>{
+        const btn = ev.target.closest('.btn');
+        if(!btn) return;
+        const rect = btn.getBoundingClientRect();
+        const r = document.createElement('span');
+        r.className = 'ripple';
+        const size = Math.max(rect.width, rect.height)*1.2;
+        r.style.width = r.style.height = size + 'px';
+        r.style.left = (ev.clientX - rect.left - size/2) + 'px';
+        r.style.top = (ev.clientY - rect.top - size/2) + 'px';
+        btn.appendChild(r);
+        r.animate([{transform:'scale(0)', opacity:1},{transform:'scale(1.8)', opacity:0}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish = ()=> r.remove();
+      });
+
+      // Canvas star/flake logic with controls
+      const canvas = document.getElementById('star-canvas');
+      if(canvas && canvas.getContext){
+        const ctx = canvas.getContext('2d');
+        let w=innerWidth, h=innerHeight, dpr = Math.max(1, window.devicePixelRatio || 1);
+        let flakes = [], particles = [];
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // control state (persist)
+        const savedToggle = localStorage.getItem('snowEnabled');
+        const savedIntensity = localStorage.getItem('snowIntensity');
+        // Forzar animación activa por defecto (si el usuario NO guardó preferencia), para que empiece sola
+        let animationEnabled = savedToggle !== null ? JSON.parse(savedToggle) : true;
+        let intensity = savedIntensity || 'medium';
+        let rafId = null;
+
+        const toggleBtn = document.getElementById('anim-toggle');
+        const intensitySel = document.getElementById('anim-intensity');
+        if(toggleBtn){ toggleBtn.setAttribute('aria-pressed', String(animationEnabled)); toggleBtn.textContent = 'Animación: ' + (animationEnabled ? 'ON' : 'OFF'); }
+        if(intensitySel){ intensitySel.value = intensity; }
+
+        function resize(){
+          w = innerWidth; h = innerHeight;
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          canvas.style.width = w + 'px';
+          canvas.style.height = h + 'px';
+          ctx.setTransform(dpr,0,0,dpr,0,0);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function spawnFlake(){
+          const depth = Math.random(); // 0 front - 1 back
+          const base = 0.8 + Math.random()*1.8;
+          return {
+            x: Math.random()*w,
+            y: -8 - Math.random()*40,
+            vx: (Math.random()-0.5)*(0.6 + depth*1.6),
+            vy: 0.6 + Math.random()*1.6 + depth*1.8,
+            r: base * (1 + depth*1.2),
+            rot: Math.random()*Math.PI*2,
+            rotV: (Math.random()-0.5)*0.04,
+            alpha: 0.6 + Math.random()*0.4,
+            depth
+          };
+        }
+
+        function getCountForIntensity(){
+          if(intensity === 'low') return Math.max(12, Math.floor(w/48));
+          if(intensity === 'high') return Math.max(40, Math.floor(w/18));
+          return Math.max(24, Math.floor(w/28)); // medium
+        }
+
+        function initFlakes(){
+          const count = getCountForIntensity();
+          flakes = new Array(count).fill(null).map(()=>spawnFlake());
+        }
+        initFlakes();
+
+        function drawFlake(f){
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          const s = f.r;
+          const g = ctx.createRadialGradient(0,0,s*0.6,0,0,s*3.6);
+          g.addColorStop(0, 'rgba(255,255,255,' + (f.alpha*0.95) + ')');
+          g.addColorStop(0.35, 'rgba(255,255,255,' + (f.alpha*0.6) + ')');
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0,0,s*1.4,0,Math.PI*2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,' + (f.alpha*0.95) + ')';
+          ctx.lineWidth = Math.max(1, s*0.12);
+          for(let i=0;i<6;i++){
+            ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-s*2.2); ctx.stroke(); ctx.rotate(Math.PI/3);
+          }
+          ctx.restore();
+        }
+
+        function spawnParticles(x,y,color){
+          for(let i=0;i<18;i++){
+            particles.push({x,y,vx:(Math.random()-0.5)*6,vy:(Math.random()-0.5)*6,r:Math.random()*3+1,life:60,age:0,color});
+          }
+          if(particles.length>500) particles.splice(0, particles.length-500);
+        }
+
+        function step(){
+          ctx.clearRect(0,0,w,h);
+          const now = performance.now();
+          const wind = Math.sin(now/1200) * 0.6;
+
+          for(let i=0;i<flakes.length;i++){
+            const f = flakes[i];
+            f.x += f.vx + Math.sin((now + i*37)/700 + f.x*0.002) * (0.4 + f.depth*0.8) + wind * (0.6 + f.depth*0.8);
+            f.y += f.vy * (0.9 + f.depth*0.9);
+            f.rot += f.rotV;
+            if(f.y > h + 40 || f.x < -60 || f.x > w + 60){ flakes[i] = spawnFlake(); continue; }
+            drawFlake(f);
+          }
+
+          for(let i=particles.length-1;i>=0;i--){
+            const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.age++;
+            const alpha = Math.max(0, 1 - p.age / p.life);
+            ctx.beginPath(); const rg = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*6);
+            rg.addColorStop(0, 'rgba(255, '+ (150 + Math.floor(Math.random()*100)) +', 100,'+alpha+')');
+            rg.addColorStop(0.4, 'rgba(255,255,255,'+(alpha*0.6)+')'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = rg; ctx.arc(p.x,p.y,p.r*4,0,Math.PI*2); ctx.fill();
+            if(p.age >= p.life) particles.splice(i,1);
+          }
+
+          // Mascot eye tracking + reaction
+          try{
+            const mascotEl = document.getElementById('mascot');
+            if(mascotEl){
+              const rect = mascotEl.getBoundingClientRect(); const mx = rect.left + rect.width/2; const my = rect.top + rect.height/2;
+              let nearest = null; let nd = Infinity;
+              for(let f of flakes){ const dx = f.x - mx; const dy = f.y - my; const d = Math.hypot(dx,dy); if(d < nd){ nd = d; nearest = {f,dx,dy,d}; } }
+              const pupils = mascotEl.querySelectorAll('.pupil');
+              if(nearest && nearest.d < 260){
+                const maxX = 6; const maxY = 4; const dx = Math.max(-maxX,Math.min(maxX, nearest.dx/18)); const dy = Math.max(-maxY,Math.min(maxY, nearest.dy/40));
+                pupils.forEach(p=> p.setAttribute('transform','translate('+dx+','+dy+')'));
+                if(nearest.d < 80) triggerMascotReaction(mascotEl);
+              } else { pupils.forEach(p=> p.setAttribute('transform','translate(0,0)')); }
+            }
+          }catch(e){/* ignore */}
+
+          if(animationEnabled) rafId = requestAnimationFrame(step); else rafId = null;
+        }
+
+        function startAnimation(){ if(animationEnabled && !rafId){ rafId = requestAnimationFrame(step); } }
+        function stopAnimation(){ if(rafId) cancelAnimationFrame(rafId); rafId = null; drawStatic(); }
+        function drawStatic(){ ctx.clearRect(0,0,w,h); flakes.forEach(f=> drawFlake({ ...f, x: f.x, y: Math.random()*h })); }
+
+        // Initial mode
+        if(animationEnabled) startAnimation(); else drawStatic();
+
+        // UI handlers
+        toggleBtn && toggleBtn.addEventListener('click', ()=>{
+          animationEnabled = !animationEnabled; localStorage.setItem('snowEnabled', JSON.stringify(animationEnabled));
+          toggleBtn.setAttribute('aria-pressed', String(animationEnabled)); toggleBtn.textContent = 'Animación: ' + (animationEnabled ? 'ON' : 'OFF');
+          if(animationEnabled) startAnimation(); else stopAnimation();
+        });
+
+        intensitySel && intensitySel.addEventListener('change', (ev)=>{
+          intensity = ev.target.value; localStorage.setItem('snowIntensity', intensity); initFlakes(); if(!animationEnabled) drawStatic();
+        });
+
+        // clicks produce bursts
+        window.addEventListener('click', (ev)=>{ const x = ev.clientX; const y = ev.clientY; spawnParticles(x,y,'#ffd7a8'); });
+
+        // Mascot reaction handler
+        let _mascotCooldown = 0;
+        function triggerMascotReaction(el){ const now = Date.now(); if(now < _mascotCooldown) return; _mascotCooldown = now + 1400; el.classList.add('look-up','show-bubble'); setTimeout(()=>{ el.classList.remove('look-up'); }, 700); setTimeout(()=>{ el.classList.remove('show-bubble'); }, 1400); const rect = el.getBoundingClientRect(); spawnParticles(rect.left + rect.width/2, rect.top + 12, '#fff1d6'); }
+
+        // Mascot blink (gentle, random)
+        const mascotBlinkEl = document.getElementById('mascot');
+        if(mascotBlinkEl){ setInterval(()=>{ mascotBlinkEl.classList.add('blink'); setTimeout(()=> mascotBlinkEl.classList.remove('blink'), 140); }, 2800 + Math.random()*2400); }
+
+        window.addEventListener('resize', ()=>{ initFlakes(); });
+
+        // Nota: la animación se forcea por defecto, pero si guardaste explícitamente la preferencia (toggle), la respetamos.
+        // Si quieres que la animación no se active automáticamente en equipos con 'prefers-reduced-motion', dímelo y lo cambio.
+        
+
+      }
+
+    });
+  </script>
+</body>
+</html>
+   
